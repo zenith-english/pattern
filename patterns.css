@@ -3,17 +3,41 @@
    =================================== */
 
 /* Pattern Grid */
-.patterns-grid {
+.patterns-area {
     flex: 1;
     min-height: 0;
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 12px;
     margin-bottom: 20px;
     position: relative;
     z-index: 1;
+}
+
+.patterns-grid {
+    height: 100%;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
     overflow: visible;
     grid-auto-rows: 1fr;
+    transform-origin: top left;
+}
+
+/* 내용이 한 페이지를 넘칠 때 여백 축소 — fitPatternsToPage() 가 적용 */
+.patterns-grid.compact .pattern-card {
+    padding: 18px 24px 12px 24px;
+}
+
+.patterns-grid.compact .pattern-date-section {
+    top: 6px;
+}
+
+.patterns-grid.compact .pattern-date-input {
+    height: 32px;
+    padding: 0 10px;
+}
+
+.patterns-grid.compact .examples-section {
+    margin-top: 8px;
+    padding-top: 8px;
 }
 
 /* Pattern Cards Base */

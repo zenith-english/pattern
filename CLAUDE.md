@@ -79,11 +79,19 @@
 - `@media (hover: none)` 추가 — 터치 기기에서 Del 버튼이 hover 없이도 표시되도록
 - Google Fonts에 `Inter` 추가 ([index.html](index.html)) — `layout.css`/`buttons.css`의 `font-family: 'Inter'` 가 시스템 폰트로 폴백되던 문제
 
+### 저장 결과물 (core.js / inputs.css / responsive.css / text-editor.js)
+- 캘린더·Del 버튼과 빈 패턴 안내 문구가 PDF/PNG에 찍히던 버그 — 숨김 규칙이 `@media print` 에만 있어 html2canvas 캡처에 적용되지 않았음
+- 긴 문장이 단어 중간에서 잘리던 버그 — `.pattern-display` / `.examples-display` 의 `display: flex` 와 공백 `&nbsp;` 변환 제거, `white-space: pre-wrap` 으로 공백·줄바꿈 유지  
+  주의: pre-wrap 이므로 `createPatternCard()` 의 display div 안에 들여쓰기/개행을 넣지 말 것
+- 예시 줄바꿈이 한 문단으로 합쳐지던 버그 (위와 동일 원인)
+- 패턴 3개 + 예시가 푸터와 겹치던 버그 — `fitPatternsToPage()` 추가
+
 ---
 
 ## 의도적 동작 (버그 아님)
 
-- **PNG/PDF 저장 시 UI 버튼 미출력**: html2canvas 캡처 직전에 캘린더 버튼(`hide-for-export`)과 날짜 배지를 숨기고 포스터를 A4(794×1123px)로 고정한 뒤 캡처 — 저장된 이미지에 UI 버튼이 찍히지 않는 것이 정상. 캡처 후 원래 스타일로 복원됨.
+- **PNG/PDF 저장 시 UI 버튼 미출력**: `saveAs()` 가 html2canvas `onclone` 에서 복제본 포스터에만 `.exporting` 클래스를 붙임 (`responsive.css`). 캘린더/Del 버튼과 빈 패턴 안내 문구를 숨기고 A4(794×1123px)로 고정 — 화면의 포스터는 건드리지 않으므로 복원 코드가 없음.
+- **내용이 많으면 카드가 작아짐**: `fitPatternsToPage()` (core.js)가 푸터와 겹칠 때 여백 축소(`.compact`) → 비율 축소(최소 50%) 순으로 한 페이지에 맞춤.
 - **패턴 최대 3개 제한**: A4 용지 레이아웃 기준
 
 ---

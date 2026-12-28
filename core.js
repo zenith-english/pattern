@@ -96,13 +96,8 @@ function processBlankBoxesWithHTML(text, isTitle = false) {
         sanitizedText = sanitizedText.substring(0, 500);
     }
     
-    // 먼저 [] 패턴을 찾아서 임시 마커로 치환
-    let processedText = sanitizedText;
-    const bracketMatches = [];
-    let matchIndex = 0;
-    
-    // [] 패턴을 먼저 찾아서 보호
-    processedText = processedText.replace(/\[(\s*)\]/g, function(match, insideSpaces) {
+    // [] 패턴을 blank-box로 치환 (나머지 공백·줄바꿈은 CSS white-space: pre-wrap 으로 유지)
+    return sanitizedText.replace(/\[(\s*)\]/g, function(match, insideSpaces) {
         const spaceCount = insideSpaces.length;
         let sizeClass = '';
         
@@ -118,21 +113,8 @@ function processBlankBoxesWithHTML(text, isTitle = false) {
             sizeClass = 'space-5-plus';
         }
         
-        const marker = `__BLANK_BOX_${matchIndex}__`;
-        bracketMatches[matchIndex] = `<span class="blank-box ${sizeClass}" data-blank-box="true" data-selectable="true"><span class="blank-text">____</span></span>`;
-        matchIndex++;
-        return marker;
+        return `<span class="blank-box ${sizeClass}" data-blank-box="true" data-selectable="true"><span class="blank-text">____</span></span>`;
     });
-    
-    // 이제 나머지 공백을 &nbsp;로 변환
-    processedText = processedText.replace(/ /g, '&nbsp;');
-    
-    // 마커를 실제 blank-box로 치환
-    bracketMatches.forEach((replacement, index) => {
-        processedText = processedText.replace(`__BLANK_BOX_${index}__`, replacement);
-    });
-    
-    return processedText;
 }
 
 // 텍스트에서 [] 를 네모 박스로 변환 (기존 함수 - 호환성 유지)
@@ -188,6 +170,27 @@ function applyExamplesVisibility() {
             card.classList.add('examples-hidden');
         }
     });
+    
+    fitPatternsToPage();
+}
+
+// 패턴이 많아 푸터와 겹칠 때 한 페이지에 맞춤 (1단계: 여백 축소 → 2단계: 전체 비율 축소)
+function fitPatternsToPage(grid = document.getElementById('patterns-grid')) {
+    const isOverflowing = () => grid.scrollHeight > grid.clientHeight + 1;
+    const setScale = (scale) => {
+        grid.style.width = scale < 1 ? `${100 / scale}%` : '';
+        grid.style.height = scale < 1 ? `${100 / scale}%` : '';
+        grid.style.transform = scale < 1 ? `scale(${scale})` : '';
+    };
+    
+    grid.classList.remove('compact');
+    setScale(1);
+    if (!isOverflowing()) return;
+    
+    grid.classList.add('compact');
+    for (let percent = 95; isOverflowing() && percent >= 50; percent -= 5) {
+        setScale(percent / 100);
+    }
 }
 
 function renderPatterns() {
@@ -216,9 +219,7 @@ function renderPatterns() {
     });
     
     // 예시 표시 상태 적용
-    setTimeout(() => {
-        applyExamplesVisibility();
-    }, 100);
+    applyExamplesVisibility();
     
     // 텍스트 에디터 초기화
     setTimeout(() => {
@@ -288,9 +289,7 @@ function createPatternCard(pattern, number) {
                    onblur="savePattern(${pattern.id})">
             <div class="pattern-display ${!processedPattern ? 'empty' : ''}" 
                  data-pattern-id="${pattern.id}"
-                 ondblclick="editPattern(${pattern.id})">
-                ${processedPattern || 'Click to add pattern (use [], [ ], [   ] for different sizes)'}
-            </div>
+                 ondblclick="editPattern(${pattern.id})">${processedPattern || 'Click to add pattern (use [], [ ], [   ] for different sizes)'}</div>
         </div>
         
         <div class="examples-section" id="examples-section-${pattern.id}">
@@ -301,9 +300,7 @@ function createPatternCard(pattern, number) {
                       onkeydown="handleExamplesKeydown(event, ${pattern.id})"
                       onblur="saveExamples(${pattern.id})">${pattern.examples || ''}</textarea>
             <div class="examples-display ${!processedExamples ? 'empty' : ''}"
-                 ondblclick="editExamples(${pattern.id})">
-                ${processedExamples || 'Add examples (use [] for blanks)'}
-            </div>
+                 ondblclick="editExamples(${pattern.id})">${processedExamples || 'Add examples (use [] for blanks)'}</div>
         </div>
     `;
     
@@ -560,26 +557,9 @@ async function saveAs(format) {
     try {
         const element = document.getElementById('poster-container');
         
-        // 모든 캘린더 버튼과 날짜 배지 숨김 (PDF/PNG 저장 시)
-        const calendarButtons = document.querySelectorAll('.calendar-btn');
-        const dateBadge = document.getElementById('date-badge');
-        
-        calendarButtons.forEach(btn => btn.classList.add('hide-for-export'));
-        if (dateBadge) dateBadge.style.display = 'none'; 
-        
-        // 임시로 border-radius 제거 (렌더링 최적화)
-        element.style.borderRadius = '0';
-        
-        // A4 비율에 맞게 강제 크기 설정 (210mm : 297mm = 1 : 1.414)
-        const originalWidth = element.style.width;
-        const originalHeight = element.style.height;
-        
-        // A4 비율로 강제 설정 (픽셀 기준)
-        const a4Width = 794; // 210mm at 96 DPI
-        const a4Height = 1123; // 297mm at 96 DPI
-        
-        element.style.width = `${a4Width}px`;
-        element.style.height = `${a4Height}px`;
+        // A4 비율 (210mm : 297mm, 96 DPI 픽셀 기준)
+        const a4Width = 794;
+        const a4Height = 1123;
         
         const canvas = await html2canvas(element, {
             scale: 3, // 고해상도
@@ -594,19 +574,13 @@ async function saveAs(format) {
             scrollX: 0,
             letterRendering: true,
             allowTaint: false,
-            foreignObjectRendering: false
+            foreignObjectRendering: false,
+            // 저장용 변경은 복제본에만 적용 — 화면의 포스터는 건드리지 않음
+            onclone: (clonedDoc, clonedPoster) => {
+                clonedPoster.classList.add('exporting');
+                fitPatternsToPage(clonedPoster.querySelector('.patterns-grid'));
+            }
         });
-        
-        // 원래 크기로 복원
-        element.style.width = originalWidth;
-        element.style.height = originalHeight;
-        
-        // 캘린더 버튼과 날짜 배지 다시 표시
-        calendarButtons.forEach(btn => btn.classList.remove('hide-for-export'));
-        if (dateBadge) dateBadge.style.display = 'block';
-        
-        // border-radius 복원
-        element.style.borderRadius = '24px';
         
         if (format === 'pdf') {
             // PDF 저장

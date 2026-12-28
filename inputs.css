@@ -55,9 +55,9 @@
     color: var(--text);
     cursor: pointer;
     min-height: 56px; /* 64px에서 56px로 줄임 */
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: block; /* flex 는 글자와 빈칸을 따로 줄바꿈시켜 문장이 깨짐 */
+    align-content: center;
+    white-space: pre-wrap;
     line-height: 1.3; /* 1.4에서 1.3으로 줄임 */
     position: relative;
     user-select: text;
@@ -153,18 +153,11 @@
     color: var(--text-secondary);
     cursor: pointer;
     white-space: pre-wrap;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: block;
+    align-content: center;
     text-align: center;
     width: 100%;
     box-sizing: border-box;
-}
-
-.examples-display:not(.empty) {
-    white-space: normal;
-    word-wrap: break-word;
-    overflow-wrap: break-word;
 }
 
 .examples-display:hover {
