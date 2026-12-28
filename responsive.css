@@ -3,10 +3,30 @@
    =================================== */
 
 /* Print & Export Styles */
-@media print {
-    .calendar-btn.hide-for-export {
-        display: none !important;
-    }
+/* PDF/PNG 저장 — saveAs() 가 html2canvas 복제본에만 붙이는 클래스 */
+.container.exporting {
+    width: 794px;
+    height: 1123px;
+    border-radius: 0;
+}
+
+.container.exporting,
+.container.exporting * {
+    transition: none !important;
+    animation: none !important;
+}
+
+.container.exporting .bg-pattern {
+    border-radius: 0;
+}
+
+.container.exporting .calendar-btn,
+.container.exporting .pattern-delete-btn {
+    display: none !important;
+}
+
+.container.exporting .empty {
+    color: transparent !important;
 }
 
 @media print {
@@ -20,7 +40,8 @@
         display: block;
     }
     
-    .control-panel {
+    .control-panel,
+    .calendar-btn {
         display: none !important;
     }
     

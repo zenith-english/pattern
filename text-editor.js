@@ -663,22 +663,8 @@ function applyStyleToTextOnly(range, property, value) {
         }
     }
     
-    // 텍스트 노드 추가 - 공백을 &nbsp;로 변환하여 보존
-    const childNodes = Array.from(extractedContent.childNodes);
-    childNodes.forEach(node => {
-        if (node.nodeType === Node.TEXT_NODE) {
-            // 공백을 &nbsp;로 변환하여 HTML에서도 유지되도록 함
-            const text = node.textContent;
-            if (text) {
-                // 모든 공백을 &nbsp;로 변환
-                const preservedText = text.replace(/ /g, '\u00A0');
-                const textNode = document.createTextNode(preservedText);
-                span.appendChild(textNode);
-            }
-        } else {
-            span.appendChild(node);
-        }
-    });
+    // 공백·줄바꿈은 white-space: pre-wrap 으로 유지됨
+    span.appendChild(extractedContent);
     
     range.insertNode(span);
     
@@ -954,8 +940,6 @@ function preserveSpaces(text) {
         if (char === ' ') {
             // 공백을 그대로 유지 (nbsp로 변환하지 않음)
             result += ' ';
-        } else if (char === '\n') {
-            result += '<br>';
         } else if (char === '\t') {
             result += '    '; // 탭을 4개 공백으로
         } else {
@@ -1101,9 +1085,6 @@ function updatePatternData(patternId) {
                 ''
             );
             
-            // 연속된 공백 제거
-            htmlContent = htmlContent.replace(/\s{2,}/g, ' ');
-            
             // blank-text가 비어있으면 기본값 추가
             htmlContent = htmlContent.replace(
                 /<span class="blank-text">\s*<\/span>/g,
@@ -1121,9 +1102,6 @@ function updatePatternData(patternId) {
                 ''
             );
             
-            // 연속된 공백 제거
-            htmlContent = htmlContent.replace(/\s{2,}/g, ' ');
-            
             // blank-text가 비어있으면 기본값 추가
             htmlContent = htmlContent.replace(
                 /<span class="blank-text">\s*<\/span>/g,
@@ -1132,6 +1110,9 @@ function updatePatternData(patternId) {
             
             pattern.examplesHtmlContent = htmlContent;
         }
+        
+        // 글자 크기 변경으로 높이가 달라질 수 있음
+        fitPatternsToPage();
     }
 }
 
